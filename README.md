@@ -1,121 +1,90 @@
-# Simulateur de scanner : du sinogramme à l'image
+# CT scanner simulator: from sinogram to image
 
-🇫🇷 [Français](#français) · 🇬🇧 [English](#english)
+**Try the tool:** https://valentin-auger-laboratoire.github.io/portfolio/outils/scanner/
 
-**Essayer l'outil :** https://valentin-auger-laboratoire.github.io/portfolio/outils/scanner/
+> Teaching tool: simplified geometry (parallel rays, monoenergetic beam). **Not medical imaging software.**
 
-> Outil pédagogique : géométrie simplifiée (rayons parallèles, faisceau monoénergétique). **Pas un logiciel d'imagerie médicale.**
+## What the tool does
+A CT scanner rotates around the patient and measures, for each angle, how much the X-rays are attenuated through the body. This gives a **sinogram**, from which the slice image is **computed**. This simulator, in plain JavaScript with no library, does both steps.
 
----
-
-## Français
-
-### Ce que fait l'outil
-Un scanner (tomodensitométrie) tourne autour du patient et mesure, pour chaque angle, l'atténuation des rayons X à travers le corps. On obtient un **sinogramme**, puis on **calcule** l'image de la coupe. Ce simulateur, en JavaScript pur et sans bibliothèque, fait les deux étapes.
-
-**Patients virtuels**, faits d'ellipses :
-- tête de référence de Shepp-Logan ;
-- crâne avec un hématome (70 HU, à peine plus dense que le cerveau) ;
-- thorax : poumons, cœur, aorte, colonne, côtes ;
-- thorax avec deux implants en acier.
+**Virtual patients**, made of ellipses:
+- Shepp-Logan reference head;
+- skull with a haematoma (70 HU, barely denser than the brain);
+- chest: lungs, heart, aorta, spine, ribs;
+- chest with two steel implants.
 
 **Acquisition**
-- Nombre d'angles (10 à 720), cellules du détecteur, rotation de 60 à 180°.
-- **Dose** : bruit de comptage des photons (loi de Poisson), « famine de photons » derrière le métal.
+- Number of angles (10 to 720), detector cells, rotation from 60 to 180°.
+- **Dose**: photon counting noise (Poisson law), "photon starvation" behind metal.
 
 **Reconstruction**
-- **Rétroprojection simple** : image floue, pour comprendre pourquoi il faut filtrer.
-- **Rétroprojection filtrée**, la méthode des scanners cliniques, avec trois filtres :
-  - rampe (Ram-Lak) ;
-  - Shepp-Logan ;
-  - Hann, plus doux, moins de bruit.
-- **Itérative (SART)** : l'image est corrigée angle par angle pour coller aux mesures, avec μ ≥ 0. Elle est bien meilleure quand il y a peu d'angles.
+- **Simple backprojection**: blurred image, to understand why filtering is needed.
+- **Filtered backprojection**, the method used by clinical scanners, with three filters:
+  - ramp (Ram-Lak);
+  - Shepp-Logan;
+  - Hann, softer, less noise.
+- **Iterative (SART)**: the image is corrected angle by angle to match the measurements, with μ ≥ 0. It is much better when there are few angles.
 
-**Affichage**
-- Vérité, sinogramme, image reconstruite et carte d'écart.
-- **Fenêtres en unités Hounsfield** : tissus mous, cerveau, poumon, os.
-- Valeur au survol et profil horizontal.
-- Écart moyen (RMSE) et PSNR par rapport à la vérité.
+**Display**
+- Ground truth, sinogram, reconstructed image and difference map.
+- **Hounsfield unit windows**: soft tissue, brain, lung, bone.
+- Value on hover and horizontal profile.
+- Mean error (RMSE) and PSNR against the ground truth.
 
-**Animation** : le tube et le détecteur tournent, le sinogramme se remplit ligne par ligne et l'image apparaît à mesure que les projections filtrées sont rétroprojetées.
+**Animation**: the tube and detector rotate, the sinogram fills up line by line and the image appears as the filtered projections are backprojected.
 
-**Cas à essayer** :
-- examen standard ;
-- 30 angles seulement ;
-- faible dose ;
-- sans filtre ;
-- rotation de 120° (artefacts d'angle limité) ;
-- hématome en fenêtre cerveau.
+**Cases to try**:
+- standard scan;
+- only 30 angles;
+- low dose;
+- no filter;
+- 120° rotation (limited-angle artefacts);
+- haematoma in brain window.
 
-### Comment c'est calculé
-- Loi de Beer-Lambert : N = N₀·e^(−∫μ dl). Le scanner mesure −ln(N/N₀), l'intégrale de μ le long du rayon.
-- Projections des ellipses **exactes** (formule analytique), donc aucune erreur de discrétisation à l'acquisition.
-- Rétroprojection filtrée :
-  - noyau rampe discret de Ram-Lak (Kak et Slaney), fenêtré, appliqué par **transformée de Fourier rapide** (écrite à la main) avec remplissage de zéros ;
-  - rétroprojection avec interpolation linéaire ;
-  - normalisation π/nombre d'angles.
-- SART (Andersen et Kak, 1984) :
-  - projecteur par lancer de rayons avec interpolation bilinéaire ;
-  - ordre des angles entrelacé, facteur de relaxation 0,25.
-- HU = 1 000·(μ − μ_eau)/μ_eau, avec μ_eau = 0,19 cm⁻¹ (environ 70 keV).
+## How it is computed
+- Beer-Lambert law: N = N₀·e^(−∫μ dl). The scanner measures −ln(N/N₀), the integral of μ along the ray.
+- **Exact** ellipse projections (analytical formula), so there is no discretisation error at acquisition.
+- Filtered backprojection:
+  - discrete Ram-Lak ramp kernel (Kak and Slaney), windowed, applied with a hand-written **fast Fourier transform** and zero padding;
+  - backprojection with linear interpolation;
+  - π/number-of-angles normalisation.
+- SART (Andersen and Kak, 1984):
+  - ray-casting projector with bilinear interpolation;
+  - interleaved angle order, relaxation factor 0.25.
+- HU = 1,000·(μ − μ_water)/μ_water, with μ_water = 0.19 cm⁻¹ (about 70 keV).
 
-### Fichiers
-| Fichier | Rôle |
+## Files
+| File | Role |
 |---|---|
-| `scanner.js` | Moteur : fantômes, projections exactes, acquisition bruitée, FFT, filtres, rétroprojections, SART, mesures de qualité (testable avec Node) |
-| `index.html` | Interface et animation, bilingue FR / EN |
+| `scanner.js` | Engine: phantoms, exact projections, noisy acquisition, FFT, filters, backprojections, SART, quality metrics (testable with Node) |
+| `index.html` | Interface and animation, French / English |
 | `tests/test.js` | Tests |
 
-### Lancer les tests
+## Running the tests
 ```bash
 node tests/test.js
 ```
-- Projections exactes des ellipses comparées à une intégration numérique le long du rayon.
-- FFT comparée à la transformée discrète directe, aller-retour.
-- Filtre rampe de réponse |ν|, fenêtre de Hann.
-- **Disque uniforme reconstruit à sa valeur exacte** (μ = 0,200).
-- Plus d'angles ou plus de dose donnent moins d'erreur. SART bat la rétroprojection filtrée avec 30 angles. Artefacts d'angle limité. Hann réduit le bruit à faible dose. La rétroprojection simple est floue.
-- Bruit de Poisson non biaisé, d'écart-type ≈ 1/√N.
-- Métal : rayons presque entièrement absorbés et artefacts jusque dans le cœur.
+- Exact ellipse projections compared with numerical integration along the ray.
+- FFT compared with the direct discrete transform, round trip.
+- Ramp filter with |ν| response, Hann window.
+- **Uniform disc reconstructed at its exact value** (μ = 0.200).
+- More angles or more dose give less error. SART beats filtered backprojection with 30 angles. Limited-angle artefacts. Hann reduces noise at low dose. Simple backprojection is blurred.
+- Unbiased Poisson noise, with standard deviation ≈ 1/√N.
+- Metal: rays almost fully absorbed and artefacts reaching into the heart.
 
-### Limites
-- **Géométrie parallèle** : les vrais scanners utilisent un faisceau en éventail ou en cône, souvent en hélice.
-- Faisceau **monoénergétique** : pas de durcissement de faisceau ni de diffusé, donc les artefacts métalliques réels sont plus forts.
-- Patients faits d'ellipses, une seule coupe.
-- SART est lent sur les grandes images (plusieurs secondes).
+## Limitations
+- **Parallel geometry**: real scanners use a fan or cone beam, often helical.
+- **Monoenergetic** beam: no beam hardening or scatter, so real metal artefacts are stronger.
+- Patients made of ellipses, a single slice.
+- SART is slow on large images (several seconds).
 
-### Références
+## References
 - Kak AC, Slaney M. *Principles of Computerized Tomographic Imaging.* IEEE Press, 1988.
-- Shepp LA, Logan BF. *The Fourier reconstruction of a head section.* IEEE Trans Nucl Sci 21(3):21-43 (1974). Version modifiée de Toft (1996).
+- Shepp LA, Logan BF. *The Fourier reconstruction of a head section.* IEEE Trans Nucl Sci 21(3):21-43 (1974). Modified version from Toft (1996).
 - Andersen AH, Kak AC. *Simultaneous algebraic reconstruction technique (SART).* Ultrasonic Imaging 6(1):81-94 (1984).
 
-### Utiliser en local
-Ouvrir `index.html` dans un navigateur.
-
----
-
-## English
-
-### What the tool does
-A CT scanner simulator in plain JavaScript:
-- virtual patients (Shepp-Logan head, skull with haematoma, chest, chest with steel implants);
-- acquisition with adjustable angles, detector cells, rotation and dose (Poisson photon noise);
-- reconstruction by simple backprojection, **filtered backprojection** (Ram-Lak, Shepp-Logan, Hann, via a hand-written FFT) or **iterative SART**;
-- display in Hounsfield units with radiology windows, difference map, profile, RMSE and PSNR;
-- an animation of the rotating gantry, the sinogram filling up and the image building up.
-
-### Tests
-```bash
-node tests/test.js
-```
-- Exact ellipse projections versus numerical line integrals; FFT versus direct DFT.
-- Uniform disc reconstructed at its exact value.
-- Error decreasing with angles and dose; SART beating FBP with few angles; limited-angle artefacts.
-- Unbiased Poisson noise; metal photon starvation.
-
-### Limits
-- Parallel-beam, monoenergetic, ellipse phantoms, single slice.
-- Teaching tool, not medical imaging software.
+## Running locally
+Open `index.html` in a browser.
 
 ---
 
